@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero">
+    <div class="container">
+        <h1 class="hero-title">Student Performance Analyzer</h1>
+        <p class="hero-subtitle">Track, analyze, and improve student academic performance with comprehensive analytics</p>
+        <div class="hero-actions">
+            <a href="/students" class="btn-primary btn-large">View Students</a>
+            <a href="/analytics" class="btn-secondary btn-large">View Analytics</a>
+        </div>
+    </div>
+</div>
+
+<div class="features">
+    <div class="container">
+        <h2 class="section-title">Key Features</h2>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Performance Tracking</h3>
+                <p>Monitor student scores across multiple subjects and exam types</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📈</div>
+                <h3>Visual Analytics</h3>
+                <p>Interactive charts and graphs for data-driven insights</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">👥</div>
+                <h3>Student Management</h3>
+                <p>Comprehensive student profiles with detailed performance history</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎯</div>
+                <h3>Progress Reports</h3>
+                <p>Generate detailed reports to identify strengths and areas for improvement</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

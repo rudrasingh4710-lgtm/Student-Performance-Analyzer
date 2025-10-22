@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Student Performance Analyzer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Analytics Dashboard</h1>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-error">
+        <strong>Error:</strong> {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ data.total_students or 0 }}</div>
+                <div class="stat-label">Total Students</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">📊</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ data.total_assessments or 0 }}</div>
+                <div class="stat-label">Total Assessments</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">📈</div>
+            <div class="stat-content">
+                <div class="stat-value" id="avgScore">-</div>
+                <div class="stat-label">Average Score</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">⭐</div>
+            <div class="stat-content">
+                <div class="stat-value" id="topPerformer">-</div>
+                <div class="stat-label">Top Performer</div>
+            </div>
+        </div>
+    </div>
+
+    {% if data.performance %}
+    <div class="analytics-section">
+        <h2 class="section-title">Overall Performance Distribution</h2>
+        <div class="chart-container">
+            <canvas id="performanceDistChart"></canvas>
+        </div>
+    </div>
+
+    <div class="analytics-section">
+        <h2 class="section-title">Subject-wise Performance</h2>
+        <div class="chart-container">
+            <canvas id="subjectChart"></canvas>
+        </div>
+    </div>
+
+    <div class="analytics-section">
+        <h2 class="section-title">Student Performance Comparison</h2>
+        <div class="chart-container">
+            <canvas id="studentComparisonChart"></canvas>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📊</div>
+        <h3>No Data Available</h3>
+        <p>Add students and performance records to view analytics.</p>
+        <a href="/add-student" class="btn-primary">Get Started</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if data.performance %}
+<script>
+    const performanceData = {{ data.performance | tojson }};
+    const studentsData = {{ data.students | tojson }};
+
+    const percentages = performanceData.map(p => p.percentage);
+    const avgPercentage = (percentages.reduce((a, b) => a + b, 0) / percentages.length).toFixed(1);
+    document.getElementById('avgScore').textContent = avgPercentage + '%';
+
+    const studentScores = {};
+    performanceData.forEach(record => {
+        if (!studentScores[record.student_id]) {
+            studentScores[record.student_id] = [];
+        }
+        studentScores[record.student_id].push(record.percentage);
+    });
+
+    const studentAverages = Object.entries(studentScores).map(([id, scores]) => ({
+        id,
+        avg: scores.reduce((a, b) => a + b, 0) / scores.length
+    }));
+
+    if (studentAverages.length > 0) {
+        const topStudent = studentAverages.reduce((a, b) => a.avg > b.avg ? a : b);
+        const topStudentData = studentsData.find(s => s.id === topStudent.id);
+        document.getElementById('topPerformer').textContent = topStudentData ? topStudentData.name : '-';
+    }
+
+    const ranges = { 'A (90-100%)': 0, 'B (80-89%)': 0, 'C (70-79%)': 0, 'D (60-69%)': 0, 'F (Below 60%)': 0 };
+    percentages.forEach(p => {
+        if (p >= 90) ranges['A (90-100%)']++;
+        else if (p >= 80) ranges['B (80-89%)']++;
+        else if (p >= 70) ranges['C (70-79%)']++;
+        else if (p >= 60) ranges['D (60-69%)']++;
+        else ranges['F (Below 60%)']++;
+    });
+
+    new Chart(document.getElementById('performanceDistChart'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(ranges),
+            datasets: [{
+                label: 'Number of Assessments',
+                data: Object.values(ranges),
+                backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#f97316', '#ef4444']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 }
+                }
+            }
+        }
+    });
+
+    const subjectScores = {};
+    performanceData.forEach(record => {
+        if (!subjectScores[record.subject]) {
+            subjectScores[record.subject] = [];
+        }
+        subjectScores[record.subject].push(record.percentage);
+    });
+
+    const subjectAverages = Object.entries(subjectScores).map(([subject, scores]) => ({
+        subject,
+        avg: (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1)
+    }));
+
+    new Chart(document.getElementById('subjectChart'), {
+        type: 'bar',
+        data: {
+            labels: subjectAverages.map(s => s.subject),
+            datasets: [{
+                label: 'Average Score (%)',
+                data: subjectAverages.map(s => s.avg),
+                backgroundColor: '#3b82f6'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+
+    const studentNames = studentAverages.map(sa => {
+        const student = studentsData.find(s => s.id === sa.id);
+        return student ? student.name : 'Unknown';
+    });
+
+    new Chart(document.getElementById('studentComparisonChart'), {
+        type: 'bar',
+        data: {
+            labels: studentNames,
+            datasets: [{
+                label: 'Average Score (%)',
+                data: studentAverages.map(s => s.avg.toFixed(1)),
+                backgroundColor: '#8b5cf6'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

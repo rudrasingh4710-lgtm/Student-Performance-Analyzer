@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Add Student - Student Performance Analyzer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Add New Student</h1>
+        <a href="/students" class="btn-secondary">Back to Students</a>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-error">
+        <strong>Error:</strong> {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="form-container">
+        <form method="POST" class="form">
+            <div class="form-group">
+                <label for="name">Full Name *</label>
+                <input type="text" id="name" name="name" required class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address *</label>
+                <input type="email" id="email" name="email" required class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label for="grade_level">Grade Level *</label>
+                <select id="grade_level" name="grade_level" required class="form-input">
+                    <option value="">Select Grade Level</option>
+                    <option value="9th Grade">9th Grade</option>
+                    <option value="10th Grade">10th Grade</option>
+                    <option value="11th Grade">11th Grade</option>
+                    <option value="12th Grade">12th Grade</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="enrollment_date">Enrollment Date *</label>
+                <input type="date" id="enrollment_date" name="enrollment_date" required class="form-input">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">Add Student</button>
+                <a href="/students" class="btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
